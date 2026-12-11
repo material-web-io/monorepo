@@ -423,19 +423,22 @@ function linearFrame(scene: LinearScene, state: Determinate | Indeterminate): Fr
     const head = coerce(barHead)
     let active: string
     let trackFrom: number | null
+    // The active indicator is never less than a dot at the start, even at 0%, so a determinate
+    // indicator always shows where it begins; the track keeps a whole gap past that dot. Handed
+    // over from the cycle, the dot and its gap pop in with the stop indicator, by its share.
+    const share = state.stop ?? 1
+    const dot = (thick: number) => linearOutline({ from: cap, to: cap, thickness: thick, y, nodes })
+    const trackStart = head + share * (gap + thickness)
     if (wavy) {
       const [from, to] = cut(cap, head, amplitude, phase)
-      active = progress > 0 && to > from ? segment(from, to, amplitude, phase) : nothing(cap)
-      // The gap opens with the head, from where its cap fits; the track is drawn only with room left.
-      const entryGap = barHead < cap ? 0 : Math.min(barHead - cap, gap)
-      const spacing = barHead >= cap ? entryGap + 2 * cap : entryGap
-      trackFrom = width - cap > head + spacing ? Math.max(cap, head + spacing) : null
+      active = to > from ? segment(from, to, amplitude, phase) : dot(thickness * share)
+      // The track is drawn only with room left.
+      trackFrom = width - cap > trackStart ? trackStart : null
     } else {
-      active = progress > 0 ? segment(cap, head, 0, 0) : nothing(cap)
-      // The track starts a gap and a thickness past the head, as far as the progress allows,
-      // while short of the end; at the end it is a dot under the stop indicator.
-      const fraction = progress + Math.min(progress, (gap + thickness) / width)
-      trackFrom = fraction < 1 ? Math.min(width - cap, Math.max(cap, fraction * width)) : null
+      active = head > cap ? segment(cap, head, 0, 0) : dot(thickness * share)
+      // The track starts a gap and a thickness past the head while short of the end; at the
+      // end it is a dot under the stop indicator.
+      trackFrom = trackStart < width ? Math.min(width - cap, trackStart) : null
     }
     const track =
       scene.track && trackFrom !== null
