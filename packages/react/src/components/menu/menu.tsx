@@ -105,8 +105,27 @@ function markGrowth(event: TransitionEvent) {
   panel.toggleAttribute('data-growing', growing)
 }
 
+/* From the moment it is placed it counts as growing: React Aria's data-entering goes a frame
+ * before the panel's transition is heard of, and in that frame the rows, stretched far past its
+ * end, would show a scrollbar on a list that has none. Each frame after, until the transition has
+ * been heard of or there is none to come, as under reduced motion or for a submenu, it checks. */
+function startGrowth(panel: HTMLElement) {
+  panel.setAttribute('data-growing', '')
+  const check = () => {
+    if (!panel.isConnected) return
+    const growing = panel
+      .getAnimations()
+      .some((it) => it instanceof CSSTransition && it.transitionProperty === '--menu-open')
+    if (growing) return
+    if (panel.hasAttribute('data-entering')) requestAnimationFrame(check)
+    else panel.removeAttribute('data-growing')
+  }
+  requestAnimationFrame(check)
+}
+
 // Heard on the panel itself, as it is given its ref.
 function watchGrowth(panel: HTMLElement | null) {
+  if (panel) startGrowth(panel)
   panel?.addEventListener('transitionrun', limitGrowth)
   panel?.addEventListener('transitionrun', fitOverflow)
   for (const type of ['transitionrun', 'transitionend', 'transitioncancel'] as const)
