@@ -101,6 +101,10 @@
   & > :not([role='group']),
   & > [role='group'] > * {
     scale: 1 calc(1 / var(--menu-scale));
+    /* Squeezed at the start, the rows lie over each other, and their text, drawn many times over,
+     * reads as a dark smudge: they fade in as the panel opens, from a quarter open to three
+     * quarters, so they are there once they have room. */
+    opacity: clamp(0, (var(--menu-scale) - 0.25) * 2, 1);
   }
   & > [role='group'] {
     overflow: clip;

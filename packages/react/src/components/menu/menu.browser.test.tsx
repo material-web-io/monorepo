@@ -1558,6 +1558,27 @@ describe('Menu accessibility in a browser', () => {
       await waitFor(() => expect(panel(label)).not.toHaveAttribute('data-growing'))
     }
 
+    it('fades its rows in as its panel opens, so the rows lying over each other at the start do not show', async () => {
+      render(
+        <Page>
+          <Overflow content={rows(3)} />
+        </Page>,
+      )
+      await hold()
+      const opacityAt = (time: number) => {
+        for (const animation of panel().getAnimations()) animation.currentTime = time
+        return parseFloat(getComputedStyle(menuItem('Item 0')).opacity)
+      }
+      // Its share open, as menu-panel scales it, sets how far in its rows have faded.
+      const open = () => parseFloat(getComputedStyle(panel()).scale.split(' ')[1] ?? '1')
+      expect(opacityAt(0)).toBe(0)
+      const early = opacityAt(40)
+      expect(early).toBeCloseTo(Math.min(1, Math.max(0, (open() - 0.25) * 2)), 2)
+      expect(early).toBeLessThan(1)
+      await release()
+      expect(parseFloat(getComputedStyle(menuItem('Item 0')).opacity)).toBe(1)
+    })
+
     it('takes no click on its items while its panel grows, and takes them once it has', async () => {
       render(
         <Page>
