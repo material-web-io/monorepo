@@ -278,6 +278,8 @@ describe('a modal sheet (browser)', () => {
       const options = screen.getByRole('button', { name: 'Options' })
       await userEvent.click(options)
       let item = await screen.findByRole('menuitem', { name: 'Pick' })
+      // Its items take the pointer once its panel has grown.
+      await settle()
       // Rendered after the sheet's layer, in front of it, where the pointer and focus can go.
       expect(layer().compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       const box = rect(item)
@@ -293,6 +295,7 @@ describe('a modal sheet (browser)', () => {
       expect(screen.getByRole('dialog', { name: 'Actions' })).toBeInTheDocument()
       await userEvent.click(options)
       item = await screen.findByRole('menuitem', { name: 'Pick' })
+      await settle()
       await userEvent.click(item)
       expect(onPick).toHaveBeenCalledOnce()
       // The menu's panel is a dialog too, until it has left.

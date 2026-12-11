@@ -1103,6 +1103,49 @@ describe('Menu accessibility in a browser', () => {
       },
     )
 
+    it.each([
+      ['first', 0],
+      ['last', 39],
+    ])(
+      'opens a menu that scrolls on its %s item, selected, with the list’s padding at that end shown',
+      async (_, key) => {
+        render(
+          <Page>
+            <Overflow selectionMode="single" defaultSelectedKeys={[key]} content={rows(40)} />
+          </Page>,
+        )
+        await open()
+        await waitFor(() => expect(document.activeElement).toBe(menuItem(`Item ${key}`)))
+        await settle()
+        const end = list().scrollHeight - list().clientHeight
+        expect(list().scrollTop).toBeCloseTo(key === 0 ? 0 : end, 0)
+      },
+    )
+
+    it('shows the list’s padding as its first and last items are scrolled to', async () => {
+      render(
+        <Page>
+          <Overflow selectionMode="single" content={rows(40)} />
+        </Page>,
+      )
+      await userEvent.tab()
+      await userEvent.keyboard('{Enter}')
+      await settle()
+      await userEvent.keyboard('{End}')
+      await waitFor(() => expect(document.activeElement).toBe(menuItem('Item 39')))
+      await waitFor(() =>
+        expect(list().scrollTop).toBeCloseTo(list().scrollHeight - list().clientHeight, 0),
+      )
+      // Scrolled into view from the middle, as the browser scrolls a focused item, the first
+      // row brings the list's top padding with it too.
+      list().scrollTop = 480
+      menuItem('Item 0').scrollIntoView({ block: 'nearest' })
+      expect(list().scrollTop).toBe(0)
+      list().scrollTop = 480
+      menuItem('Item 39').scrollIntoView({ block: 'nearest' })
+      expect(list().scrollTop).toBeCloseTo(list().scrollHeight - list().clientHeight, 0)
+    })
+
     it('opens a menu that scrolls with none selected at its top', async () => {
       render(
         <Page>
@@ -1514,6 +1557,27 @@ describe('Menu accessibility in a browser', () => {
       await settle()
       await waitFor(() => expect(panel(label)).not.toHaveAttribute('data-growing'))
     }
+
+    it('takes no click on its items while its panel grows, and takes them once it has', async () => {
+      render(
+        <Page>
+          <Overflow content={rows(3)} />
+        </Page>,
+      )
+      await hold()
+      const item = menuItem('Item 0')
+      const box = item.getBoundingClientRect()
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+      expect(item.contains(document.elementFromPoint(x, y))).toBe(false)
+      expect(getComputedStyle(item).pointerEvents).toBe('none')
+      // The list itself still takes the wheel.
+      expect(getComputedStyle(list()).pointerEvents).toBe('auto')
+      await release()
+      expect(getComputedStyle(item).pointerEvents).toBe('auto')
+      // Pressed once it is open, an item closes the menu, as an action does.
+      await userEvent.click(menuItem('Item 0'))
+      await waitFor(() => expect(screen.queryByRole('menu', { name: 'More' })).toBeNull())
+    })
 
     it('shows no scrollbar while a panel whose items fit grows, its rows stretched past its end, nor once it is open', async () => {
       render(
