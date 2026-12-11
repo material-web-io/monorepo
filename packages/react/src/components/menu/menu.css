@@ -81,6 +81,22 @@
   :is([data-entering], [data-growing]) > & {
     overflow: var(--menu-overflow, auto);
   }
+  /* Its rows take no presses or hovers until the panel has grown: a row under the pointer as it
+   * springs open was never aimed at. The list itself still takes the wheel, to scroll. */
+  :is([data-entering], [data-growing]) > & > * {
+    pointer-events: none;
+  }
+  /* Scrolled to, its first and last rows bring what is past them at that end with them, the
+   * row's own 2dp margin and the list's 2dp of padding, as React Aria and the browser scroll to
+   * an item's scroll margin: the end of the list is plain, not cut off at the row. */
+  & > :first-child,
+  & > [role='group']:first-child > :first-child {
+    scroll-margin-block-start: calc(2 * var(--spacing-space-25));
+  }
+  & > :last-child,
+  & > [role='group']:last-child > :last-child {
+    scroll-margin-block-end: calc(2 * var(--spacing-space-25));
+  }
   & > :not([role='group']),
   & > [role='group'] > * {
     scale: 1 calc(1 / var(--menu-scale));

@@ -319,7 +319,7 @@ describe('the progress indicators in a browser', () => {
       expect(inkOf(partsOf(root).active)).toEqual({ left: 0, right: 122, top: 0, bottom: 4 })
     })
 
-    it('is a dot as the progress begins, nothing at none, and whole at the end', () => {
+    it('is a dot as the progress begins and at none, and whole at the end', () => {
       render(
         <Box>
           <LinearProgressIndicator aria-label="Begun" value={0.1} />
@@ -329,8 +329,8 @@ describe('the progress indicators in a browser', () => {
       )
       for (const name of ['Begun', 'None', 'Whole']) seek(bar(name), began(bar(name)) + 1)
       expect(inkOf(partsOf(bar('Begun')).active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
-      expect(areaOf(partsOf(bar('None')).active)).toBe(0)
-      expect(inkOf(partsOf(bar('None')).track)).toEqual({ left: 0, right: 240, top: 0, bottom: 4 })
+      expect(inkOf(partsOf(bar('None')).active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
+      expect(inkOf(partsOf(bar('None')).track)).toEqual({ left: 8, right: 240, top: 0, bottom: 4 })
       expect(inkOf(partsOf(bar('Whole')).active)).toEqual({
         left: 0,
         right: 240,
@@ -674,9 +674,11 @@ describe('the progress indicators in a browser', () => {
       const start = began(root)
       const leave = leaveOf(start)
       // The cycle plays on as it was: a line is drawn where the loop would draw one, read
-      // at a moment clear of the cycle's seam, where a keyframe blends into nothing.
+      // at a moment clear of the cycle's seam, where a keyframe blends into nothing, and
+      // before the lines leave: begun in the cycle's last moments, they leave within them.
       const seam = ((start + 10) % linearCycle) + (start + 10 < 0 ? linearCycle : 0)
-      const moment = start + 10 + (seam < 40 || seam > linearCycle - 40 ? 80 : 0)
+      const clear = start + 10 + (seam < 40 || seam > linearCycle - 40 ? 80 : 0)
+      const moment = Math.min(clear, start + (leave - start) / 2)
       seek(root, moment)
       const lines = linearIndeterminate(moment)
       expect(areaOf(active) > 0).toBe(lines.some((line) => line.to > line.from))
@@ -687,15 +689,18 @@ describe('the progress indicators in a browser', () => {
       expect(areaOf(active)).toBe(0)
       expect(inkOf(track)).toEqual({ left: 0, right: 240, top: 0, bottom: 4 })
       expect(stopOf(stop!).r).toBe(0)
+      // The dot at the start pops in with it, and the track opens a gap past it.
       seek(root, leave + handover.dotDelay + handover.dotDuration / 2)
       expect(stopOf(stop!).r).toBeCloseTo(2 * standard(0.5), 1)
       expect(stopOf(stop!)).toMatchObject({ x: 238, y: 2 })
-      expect(areaOf(active)).toBe(0)
+      expect(inkOf(active).right).toBeCloseTo(2 + 2 * standard(0.5), 0)
       seek(root, leave + handover.dotDelay + handover.dotDuration)
       expect(stopOf(stop!)).toEqual({ r: 2, x: 238, y: 2 })
+      expect(inkOf(active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
+      expect(inkOf(track)).toEqual({ left: 8, right: 240, top: 0, bottom: 4 })
       // The value fills from 0 on the spring, 29 frames after the lines left.
       seek(root, leave + handover.fillDelay)
-      expect(areaOf(active)).toBe(0)
+      expect(inkOf(active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
       seek(root, leave + handover.fillDelay + 250)
       expect(inkOf(active).right).toBeCloseTo(0.6 * settled(250) * 240 + 2, 0)
       seek(root, leave + handover.fillDelay + 5000)
@@ -746,7 +751,7 @@ describe('the progress indicators in a browser', () => {
       seek(root, leave + handover.dotDelay + handover.dotDuration / 2)
       expect(stopOf(stop!).r).toBeCloseTo(2 * standard(0.5), 1)
       seek(root, leave + handover.fillDelay)
-      expect(areaOf(active)).toBe(0)
+      expect(inkOf(active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
       seek(root, leave + handover.fillDelay + 250)
       expect(inkOf(active).right).toBeCloseTo(0.8 * settled(250) * 240 + 2, 0)
     })

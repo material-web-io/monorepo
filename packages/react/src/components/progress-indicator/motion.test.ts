@@ -348,12 +348,13 @@ describe('frames', () => {
     expect(frame.stop).toBe('circle(2px at 238px 2px)')
   })
 
-  it('draw a dot as the progress begins, and nothing before it', () => {
+  it('draw a dot at the start even at 0%, with the track a gap past it', () => {
     const begun = frameOf(linear, { progress: 0.001, amplitude: 0, phase: 0 })
     expect(extent(begun.active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
+    expect(extent(begun.track)).toEqual({ left: 8, right: 240, top: 0, bottom: 4 })
     const none = frameOf(linear, { progress: 0, amplitude: 0, phase: 0 })
-    expect(extent(none.active)).toEqual({ left: 2, right: 2, top: 2, bottom: 2 })
-    expect(extent(none.track)).toEqual({ left: 0, right: 240, top: 0, bottom: 4 })
+    expect(extent(none.active)).toEqual({ left: 0, right: 4, top: 0, bottom: 4 })
+    expect(extent(none.track)).toEqual({ left: 8, right: 240, top: 0, bottom: 4 })
   })
 
   it("keep a flat indicator's stop indicator as it is, under the head, as Android does", () => {
@@ -395,10 +396,12 @@ describe('frames', () => {
       top: 5,
       bottom: 5,
     })
-    // Before the head's cap fits, nothing is drawn either: Android cuts a part of no length.
-    const begun = frameOf(wavy, { progress: 0.001, amplitude: 0, phase: 0 })
-    expect(extent(begun.active)).toEqual({ left: 2, right: 2, top: 5, bottom: 5 })
-    expect(extent(begun.track)).toEqual({ left: 0, right: 240, top: 3, bottom: 7 })
+    // Before the head's cap fits, and at 0%, a dot marks the start with the track a gap past it.
+    for (const progress of [0, 0.001]) {
+      const begun = frameOf(wavy, { progress, amplitude: 0, phase: 0 })
+      expect(extent(begun.active)).toEqual({ left: 0, right: 4, top: 3, bottom: 7 })
+      expect(extent(begun.track)).toEqual({ left: 8, right: 240, top: 3, bottom: 7 })
+    }
   })
 
   it('cut a wavy indicator out of the full wave by its length, so its ends move with the wave', () => {

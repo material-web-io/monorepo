@@ -61,7 +61,8 @@ function limitGrowth(event: TransitionEvent) {
 
 /* React Aria scrolls the item it focuses as the menu opens into view a frame on, measuring the
  * panel squeezed as it starts to grow. A frame on as well, after it, the list is scrolled from its
- * top as React Aria would scroll it with the panel at its full size. */
+ * top as React Aria would scroll it with the panel at its full size, the item's scroll margin
+ * with it: the list's padding past its last row (menu.css). */
 function revealFocused(panel: HTMLElement, list: HTMLElement) {
   requestAnimationFrame(() => {
     const item = document.activeElement
@@ -69,7 +70,8 @@ function revealFocused(panel: HTMLElement, list: HTMLElement) {
     panel.style.setProperty('--menu-scale', '1')
     list.scrollTop = 0
     const [box, row] = [list.getBoundingClientRect(), item.getBoundingClientRect()]
-    if (row.bottom > box.bottom) list.scrollTop = row.bottom - box.bottom
+    const end = row.bottom + (parseFloat(getComputedStyle(item).scrollMarginBlockEnd) || 0)
+    if (end > box.bottom) list.scrollTop = end - box.bottom
     panel.style.removeProperty('--menu-scale')
   })
 }
