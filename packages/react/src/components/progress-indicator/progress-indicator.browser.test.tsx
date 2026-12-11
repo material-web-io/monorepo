@@ -674,9 +674,11 @@ describe('the progress indicators in a browser', () => {
       const start = began(root)
       const leave = leaveOf(start)
       // The cycle plays on as it was: a line is drawn where the loop would draw one, read
-      // at a moment clear of the cycle's seam, where a keyframe blends into nothing.
+      // at a moment clear of the cycle's seam, where a keyframe blends into nothing, and
+      // before the lines leave: begun in the cycle's last moments, they leave within them.
       const seam = ((start + 10) % linearCycle) + (start + 10 < 0 ? linearCycle : 0)
-      const moment = start + 10 + (seam < 40 || seam > linearCycle - 40 ? 80 : 0)
+      const clear = start + 10 + (seam < 40 || seam > linearCycle - 40 ? 80 : 0)
+      const moment = Math.min(clear, start + (leave - start) / 2)
       seek(root, moment)
       const lines = linearIndeterminate(moment)
       expect(areaOf(active) > 0).toBe(lines.some((line) => line.to > line.from))
