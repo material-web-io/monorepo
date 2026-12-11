@@ -71,7 +71,8 @@
 
 /* The list, React Aria's Menu: its rows 4dp in from its sides, 2dp from its ends, it scrolls in the
  * panel's room. Its rows, a section's too, are stretched back to full size as the panel grows, past
- * its end: until open it scrolls only the way they do not fit (--menu-overflow, menu.tsx). */
+ * its end: until open it scrolls only the way they do not fit (--menu-overflow, menu.tsx), and not
+ * at all before that is measured. */
 @utility menu-list {
   @apply box-border flex min-h-0 flex-col rounded-inherit px-space-50 py-space-25 outline-none;
   max-height: inherit;
@@ -79,7 +80,7 @@
   /* data-growing (menu.tsx) is the panel's spring still running: React Aria's data-entering is
    * gone before the panel has grown. */
   :is([data-entering], [data-growing]) > & {
-    overflow: var(--menu-overflow, auto);
+    overflow: var(--menu-overflow, hidden);
   }
   /* Its rows take no presses or hovers until the panel has grown: a row under the pointer as it
    * springs open was never aimed at. The list itself still takes the wheel, to scroll. */

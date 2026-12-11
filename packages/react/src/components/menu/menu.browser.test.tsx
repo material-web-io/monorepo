@@ -1579,6 +1579,37 @@ describe('Menu accessibility in a browser', () => {
       await waitFor(() => expect(screen.queryByRole('menu', { name: 'More' })).toBeNull())
     })
 
+    it('shows no scrollbar on a list whose items fit at any moment of opening, from the frame it is placed', async () => {
+      render(
+        <Page>
+          <Overflow />
+        </Page>,
+      )
+      // Read as each change lands, before the frame is drawn, and at each frame.
+      const scrolls: string[] = []
+      const read = () => {
+        const menu = screen.queryByRole('menu', { name: 'More' })
+        if (!menu) return
+        const overflow = getComputedStyle(menu).overflowY
+        if (overflow !== 'hidden' && menu.scrollHeight > menu.clientHeight) scrolls.push(overflow)
+      }
+      const observer = new MutationObserver(read)
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true })
+      let reading = true
+      const frame = () => {
+        read()
+        if (reading) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+      press(trigger())
+      await waitFor(() => expect(list()).toBeInTheDocument())
+      await settle()
+      await waitFor(() => expect(panel()).not.toHaveAttribute('data-growing'))
+      reading = false
+      observer.disconnect()
+      expect(scrolls).toEqual([])
+    })
+
     it('shows no scrollbar while a panel whose items fit grows, its rows stretched past its end, nor once it is open', async () => {
       render(
         <Page>
@@ -1988,6 +2019,18 @@ describe('Menu accessibility in a browser', () => {
             ...getComputedStyle(part).transitionDelay.split(', '),
           ])
             expect(parseFloat(time)).toBeLessThan(0.001)
+      })
+
+      it('stops counting the panel as growing once it is open, its items pressable', async () => {
+        render(
+          <Page>
+            <Overflow content={rows(3)} />
+          </Page>,
+        )
+        await open()
+        await waitFor(() => expect(panel()).not.toHaveAttribute('data-growing'))
+        expect(getComputedStyle(menuItem('Item 0')).pointerEvents).toBe('auto')
+        expect(getComputedStyle(list()).overflowY).toBe('auto')
       })
 
       it('settles every spring instantly on the panel', async () => {
