@@ -1558,6 +1558,27 @@ describe('Menu accessibility in a browser', () => {
       await waitFor(() => expect(panel(label)).not.toHaveAttribute('data-growing'))
     }
 
+    it('fades its rows in as its panel opens, so the rows lying over each other at the start do not show', async () => {
+      render(
+        <Page>
+          <Overflow content={rows(3)} />
+        </Page>,
+      )
+      await hold()
+      const opacityAt = (time: number) => {
+        for (const animation of panel().getAnimations()) animation.currentTime = time
+        return parseFloat(getComputedStyle(menuItem('Item 0')).opacity)
+      }
+      // Its share open, as menu-panel scales it, sets how far in its rows have faded.
+      const open = () => parseFloat(getComputedStyle(panel()).scale.split(' ')[1] ?? '1')
+      expect(opacityAt(0)).toBe(0)
+      const early = opacityAt(40)
+      expect(early).toBeCloseTo(Math.min(1, Math.max(0, (open() - 0.25) * 2)), 2)
+      expect(early).toBeLessThan(1)
+      await release()
+      expect(parseFloat(getComputedStyle(menuItem('Item 0')).opacity)).toBe(1)
+    })
+
     it('takes no click on its items while its panel grows, and takes them once it has', async () => {
       render(
         <Page>
@@ -1577,6 +1598,37 @@ describe('Menu accessibility in a browser', () => {
       // Pressed once it is open, an item closes the menu, as an action does.
       await userEvent.click(menuItem('Item 0'))
       await waitFor(() => expect(screen.queryByRole('menu', { name: 'More' })).toBeNull())
+    })
+
+    it('shows no scrollbar on a list whose items fit at any moment of opening, from the frame it is placed', async () => {
+      render(
+        <Page>
+          <Overflow />
+        </Page>,
+      )
+      // Read as each change lands, before the frame is drawn, and at each frame.
+      const scrolls: string[] = []
+      const read = () => {
+        const menu = screen.queryByRole('menu', { name: 'More' })
+        if (!menu) return
+        const overflow = getComputedStyle(menu).overflowY
+        if (overflow !== 'hidden' && menu.scrollHeight > menu.clientHeight) scrolls.push(overflow)
+      }
+      const observer = new MutationObserver(read)
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true })
+      let reading = true
+      const frame = () => {
+        read()
+        if (reading) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+      press(trigger())
+      await waitFor(() => expect(list()).toBeInTheDocument())
+      await settle()
+      await waitFor(() => expect(panel()).not.toHaveAttribute('data-growing'))
+      reading = false
+      observer.disconnect()
+      expect(scrolls).toEqual([])
     })
 
     it('shows no scrollbar while a panel whose items fit grows, its rows stretched past its end, nor once it is open', async () => {
@@ -1988,6 +2040,18 @@ describe('Menu accessibility in a browser', () => {
             ...getComputedStyle(part).transitionDelay.split(', '),
           ])
             expect(parseFloat(time)).toBeLessThan(0.001)
+      })
+
+      it('stops counting the panel as growing once it is open, its items pressable', async () => {
+        render(
+          <Page>
+            <Overflow content={rows(3)} />
+          </Page>,
+        )
+        await open()
+        await waitFor(() => expect(panel()).not.toHaveAttribute('data-growing'))
+        expect(getComputedStyle(menuItem('Item 0')).pointerEvents).toBe('auto')
+        expect(getComputedStyle(list()).overflowY).toBe('auto')
       })
 
       it('settles every spring instantly on the panel', async () => {
